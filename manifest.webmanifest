@@ -1,0 +1,11 @@
+{
+  "name": "Estabilidad de red en campo",
+  "short_name": "Red campo",
+  "description": "Latencia (ms) y con o sin internet por punto; guardado local.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f7fb",
+  "theme_color": "#0f172a",
+  "icons": []
+}

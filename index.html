@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0f172a">
+  <title>Estabilidad de red en campo</title>
+
+  <link rel="icon" href="./logo.png" type="image/png">
+
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./sweetalert2.min.css">
+  <link rel="stylesheet" href="./src/styles.css">
+</head>
+<body>
+  <main class="container">
+    <section class="sync-banner sync-pending" id="syncBanner">
+      <i data-lucide="cloud"></i>
+      <strong id="syncStatusText">Con internet · Pendientes: 0</strong>
+    </section>
+
+    <section class="card">
+      <h1 class="title">
+        <i data-lucide="signal-high"></i>
+        Estabilidad de red en el punto
+      </h1>
+      <p class="hero-lead"><strong>INICIAR</strong> mide cada <strong>15 s</strong> y va llenando la tabla de <strong>mediciones en campo</strong> (latencia, con/sin internet). <strong>ENVIAR AHORA</strong> sube a la hoja: verás el tiempo del <strong>POST</strong> y cuánto tardó en total hasta <strong>confirmar en el servidor</strong> (POST + verificación).</p>
+      <div class="row">
+        <div>
+          <label for="lugarInput">Lugar</label>
+          <input id="lugarInput" type="text" placeholder="Ej: Zona A, Lote 3, Entrada">
+        </div>
+        <div class="triple-grid">
+          <div>
+            <label for="etapaSelect"><i data-lucide="layers"></i> Etapa opcional (E1-E9)</label>
+            <select id="etapaSelect"></select>
+          </div>
+          <div>
+            <label for="campoSelect"><i data-lucide="map-pin"></i> Campo opcional (C1-C9)</label>
+            <select id="campoSelect"></select>
+          </div>
+          <div>
+            <label for="mensajeInput"><i data-lucide="message-square-text"></i> Mensaje de prueba</label>
+            <input id="mensajeInput" type="text" value="prueba" placeholder="Texto para enviar al API">
+          </div>
+        </div>
+      </div>
+      <div class="actions">
+        <button id="startBtn" type="button"><i data-lucide="play"></i>INICIAR</button>
+        <button id="stopBtn" type="button" disabled><i data-lucide="square"></i>DETENER</button>
+        <button id="exportBtn" type="button"><i data-lucide="download"></i>EXPORTAR</button>
+        <button id="sendNowBtn" type="button" class="btn-secondary">
+          <i data-lucide="send"></i>ENVIAR AHORA
+        </button>
+      </div>
+      <div id="statusLine" class="status">INICIAR: una fila cada 15 s en mediciones en campo. ENVIAR AHORA: fila en envíos a la hoja con POST y tiempo total hasta servidor.</div>
+      <div class="live-grid">
+        <div class="live-item">
+          <span class="live-label">Próxima medición (ciclo)</span>
+          <strong id="nextSendLabel">00:15</strong>
+        </div>
+        <div id="trendCard" class="live-item">
+          <span class="live-label">Tendencia latencia</span>
+          <strong id="trendLabel">--</strong>
+        </div>
+      </div>
+      <div class="progress-wrap">
+        <div id="cycleProgressBar" class="progress-bar"></div>
+      </div>
+      <div class="stats">
+        <div class="stat"><i data-lucide="database"></i><strong id="countTotal">0</strong><br>Registros</div>
+        <div class="stat"><i data-lucide="wifi"></i><strong id="countConInternet">0</strong><br>Con internet</div>
+        <div class="stat"><i data-lucide="wifi-off"></i><strong id="countSinInternet">0</strong><br>Sin internet</div>
+      </div>
+      <p class="foot">Totales: todas las filas guardadas. El gráfico del historial solo muestra la latencia del ciclo INICIAR (cada 15 s); los envíos POST van solo en la tabla de abajo.</p>
+    </section>
+
+    <section class="card">
+      <div class="section-head">
+        <h1 class="section-title">Historial local</h1>
+        <button id="clearHistoryBtn" type="button" class="icon-btn-danger" title="Borrar historial" aria-label="Borrar historial">
+          <i data-lucide="trash-2"></i>
+        </button>
+      </div>
+      <div id="trendPanel" class="trend-panel trend-neutral">
+        <i id="trendIcon" data-lucide="activity"></i>
+        <span id="trendText">Hacen falta dos mediciones en campo para comparar tiempos.</span>
+      </div>
+      <h2 class="table-section-title">Mediciones en campo (INICIAR)</h2>
+      <p class="table-section-help">Cada 15 s se guarda una fila con latencia aproximada y si había internet. El gráfico inferior es solo de esta medición (no incluye ENVIAR AHORA).</p>
+      <div class="chart-wrap chart-wrap-field">
+        <canvas id="lineChart"></canvas>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Hora</th>
+              <th>Lugar</th>
+              <th>Ms</th>
+              <th>Internet</th>
+            </tr>
+          </thead>
+          <tbody id="recordsTbody"></tbody>
+        </table>
+      </div>
+      <div class="table-pager">
+        <button id="prevPageBtn" type="button" class="pager-btn"><i data-lucide="chevron-left"></i>Anterior</button>
+        <span id="pageInfo" class="page-info">Pagina 1/1</span>
+        <button id="nextPageBtn" type="button" class="pager-btn">Siguiente<i data-lucide="chevron-right"></i></button>
+      </div>
+      <h2 class="table-section-title">Envíos a la hoja (ENVIAR AHORA)</h2>
+      <p class="table-section-help"><strong>POST</strong> = solo la petición de envío. <strong>Hasta servidor</strong> = desde que pulsaste hasta terminar POST + comprobar que quedó registrado (si confirmó la hoja).</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Hora</th>
+              <th>Lugar</th>
+              <th>POST (ms)</th>
+              <th>Hasta servidor (ms)</th>
+              <th>Internet</th>
+            </tr>
+          </thead>
+          <tbody id="serverRecordsTbody"></tbody>
+        </table>
+      </div>
+      <div class="table-pager">
+        <button id="prevPageSrvBtn" type="button" class="pager-btn"><i data-lucide="chevron-left"></i>Anterior</button>
+        <span id="pageInfoSrv" class="page-info">Pagina 1/1</span>
+        <button id="nextPageSrvBtn" type="button" class="pager-btn">Siguiente<i data-lucide="chevron-right"></i></button>
+      </div>
+    </section>
+  </main>
+
+  <script src="./vendor/chart.min.js"></script>
+  <script src="./jspdf.umd.min.js"></script>
+  <script src="./sweetalert2.all.min.js"></script>
+  <script src="./lucide.min.js"></script>
+  <script src="./src/app.js"></script>
+</body>
+</html>
